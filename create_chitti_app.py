@@ -1,7 +1,10 @@
 import os
 
 FILES = {
-    "settings.gradle": """pluginManagement {
+    "gradle.properties": r'''org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+''',
+
+    "settings.gradle": r'''pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
 dependencyResolutionManagement {
@@ -10,15 +13,15 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Chitti"
 include(":app")
-""",
+''',
 
-    "build.gradle": """plugins {
+    "build.gradle": r'''plugins {
     id 'com.android.application' version '8.5.0' apply false
     id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
 }
-""",
+''',
 
-    "app/build.gradle": """plugins {
+    "app/build.gradle": r'''plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
 }
@@ -41,15 +44,15 @@ android {
     }
     kotlinOptions { jvmTarget = '17' }
 }
-""",
+''',
 
-    "app/src/main/res/values/strings.xml": """<resources>
+    "app/src/main/res/values/strings.xml": r'''<resources>
     <string name="app_name">Chitti</string>
     <string name="acc_desc">Allows Chitti to read screen controls, open apps, tap, and type for you.</string>
 </resources>
-""",
+''',
 
-    "app/src/main/res/xml/chitti_accessibility.xml": """<?xml version="1.0" encoding="utf-8"?>
+    "app/src/main/res/xml/chitti_accessibility.xml": r'''<?xml version="1.0" encoding="utf-8"?>
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeAllMask"
     android:accessibilityFeedbackType="feedbackGeneric"
@@ -58,9 +61,9 @@ android {
     android:canRetrieveWindowContent="true"
     android:description="@string/acc_desc"
     android:notificationTimeout="100" />
-""",
+''',
 
-    "app/src/main/AndroidManifest.xml": """<?xml version="1.0" encoding="utf-8"?>
+    "app/src/main/AndroidManifest.xml": r'''<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -76,7 +79,7 @@ android {
 
     <application
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <activity
             android:name=".MainActivity"
@@ -100,9 +103,9 @@ android {
         </service>
     </application>
 </manifest>
-""",
+''',
 
-    "app/src/main/java/com/chitti/assistant/MainActivity.kt": r"""package com.chitti.assistant
+    "app/src/main/java/com/chitti/assistant/MainActivity.kt": r'''package com.chitti.assistant
 
 import android.Manifest
 import android.app.Activity
@@ -114,7 +117,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
-import android.widget.*
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
 
@@ -146,7 +154,7 @@ class MainActivity : Activity() {
             text = "1. Save Gemini API Key"
             setOnClickListener {
                 prefs.edit().putString("api_key", keyInput.text.toString().trim()).apply()
-                Toast.makeText(context, "API Key Saved!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "API Key Saved!", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -156,7 +164,7 @@ class MainActivity : Activity() {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 101)
                 } else {
-                    Toast.makeText(context, "Mic already enabled!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Mic already enabled!", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -167,7 +175,7 @@ class MainActivity : Activity() {
                 if (!Settings.canDrawOverlays(this@MainActivity)) {
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                 } else {
-                    Toast.makeText(context, "Overlay already enabled!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Overlay already enabled!", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -184,12 +192,12 @@ class MainActivity : Activity() {
             setOnClickListener {
                 val svc = ChittiService.instance
                 if (svc == null) {
-                    Toast.makeText(context, "Enable Chitti in Accessibility first (Step 4)!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Enable Chitti in Accessibility first (Step 4)!", Toast.LENGTH_LONG).show()
                 } else if (!Settings.canDrawOverlays(this@MainActivity)) {
-                    Toast.makeText(context, "Enable Overlay permission first (Step 3)!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Enable Overlay permission first (Step 3)!", Toast.LENGTH_LONG).show()
                 } else {
                     svc.showFloatingBubble()
-                    Toast.makeText(context, "Chitti bubble active! Tap it anytime.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Chitti bubble active! Tap it anytime.", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -205,9 +213,9 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(layout) })
     }
 }
-""",
+''',
 
-    "app/src/main/java/com/chitti/assistant/ChittiService.kt": r"""package com.chitti.assistant
+    "app/src/main/java/com/chitti/assistant/ChittiService.kt": r'''package com.chitti.assistant
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
@@ -240,6 +248,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import kotlin.math.hypot
 
 class ChittiService : AccessibilityService() {
 
@@ -253,7 +262,7 @@ class ChittiService : AccessibilityService() {
     private var isRunningTask = false
 
     private val blockedApps = setOf(
-        "com.google.android.apps.nbu.paisa.user", // GPay
+        "com.google.android.apps.nbu.paisa.user",
         "com.phonepe.app",
         "net.one97.paytm"
     )
@@ -285,7 +294,7 @@ class ChittiService : AccessibilityService() {
 
     fun showFloatingBubble() {
         if (bubbleView != null) return
-        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val params = WindowManager.LayoutParams(
             150, 150,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -322,7 +331,7 @@ class ChittiService : AccessibilityService() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (Math.hypot((ev.rawX - touchX).toDouble(), (ev.rawY - touchY).toDouble()) < 20) {
+                    if (hypot((ev.rawX - touchX).toDouble(), (ev.rawY - touchY).toDouble()) < 20.0) {
                         onBubbleTapped()
                     }
                     true
@@ -342,7 +351,7 @@ class ChittiService : AccessibilityService() {
             return
         }
         val dialogInput = EditText(this).apply { hint = "Or type what Chitti should do..." }
-        val dialog = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("🤖 Command Chitti")
             .setView(dialogInput)
             .setPositiveButton("Run Typed") { _, _ ->
@@ -363,13 +372,18 @@ class ChittiService : AccessibilityService() {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             }
             sr.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) { Toast.makeText(this@ChittiService, "🎙️ Listening...", Toast.LENGTH_SHORT).show() }
+                override fun onReadyForSpeech(params: Bundle?) {
+                    Toast.makeText(this@ChittiService, "🎙️ Listening...", Toast.LENGTH_SHORT).show()
+                }
                 override fun onResults(results: Bundle?) {
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     sr.destroy()
                     if (!spoken.isNullOrBlank()) executeGoal(spoken)
                 }
-                override fun onError(error: Int) { sr.destroy(); speak("Couldn't hear clearly, try again.") }
+                override fun onError(error: Int) {
+                    sr.destroy()
+                    speak("Could not hear clearly, try again.")
+                }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
                 override fun onBufferReceived(buffer: ByteArray?) {}
@@ -432,7 +446,7 @@ class ChittiService : AccessibilityService() {
     private fun askUserConfirmation(question: String, x: Int, y: Int) {
         speak(question)
         mainHandler.post {
-            val dlg = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            val dlg = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("🛡️ Chitti Safety Check")
                 .setMessage(question)
                 .setPositiveButton("Approve") { _, _ -> tap(x.toFloat(), y.toFloat()); speak("Confirmed!") }
@@ -444,18 +458,18 @@ class ChittiService : AccessibilityService() {
     }
 
     private fun askGemini(apiKey: String, goal: String, uiTree: String, history: List<String>): JSONObject? {
-        val sys = """
-            You are Chitti, an Android mobile JARVIS assistant.
-            Look at the current screen UI elements and return ONLY ONE JSON object for the next single step:
-            {"action":"open_app","app":"WhatsApp","say":"Opening WhatsApp"}
-            {"action":"tap","x":540,"y":1200,"say":"Tapping search"}
-            {"action":"type","text":"Hello!","say":"Typing message"}
-            {"action":"scroll_down","say":"Scrolling"}
-            {"action":"back","say":"Going back"}
-            {"action":"ask_confirm","question":"Tap Send on this message?","x":980,"y":2100}
-            {"action":"done","say":"Task finished, boss!"}
-            SAFETY RULE: Always use ask_confirm before tapping Send, Delete, Pay, or Submit.
-        """.trimIndent()
+        val sys = listOf(
+            "You are Chitti, an Android mobile JARVIS assistant.",
+            "Look at the current screen UI elements and return ONLY ONE JSON object for the next single step:",
+            "{\"action\":\"open_app\",\"app\":\"WhatsApp\",\"say\":\"Opening WhatsApp\"}",
+            "{\"action\":\"tap\",\"x\":540,\"y\":1200,\"say\":\"Tapping search\"}",
+            "{\"action\":\"type\",\"text\":\"Hello!\",\"say\":\"Typing message\"}",
+            "{\"action\":\"scroll_down\",\"say\":\"Scrolling\"}",
+            "{\"action\":\"back\",\"say\":\"Going back\"}",
+            "{\"action\":\"ask_confirm\",\"question\":\"Tap Send on this message?\",\"x\":980,\"y\":2100}",
+            "{\"action\":\"done\",\"say\":\"Task finished, boss!\"}",
+            "SAFETY RULE: Always use ask_confirm before tapping Send, Delete, Pay, or Submit."
+        ).joinToString("\n")
 
         val userPrompt = "Goal: $goal\nPrevious steps: $history\nVisible Screen UI:\n$uiTree"
         val payload = JSONObject().apply {
@@ -514,13 +528,13 @@ class ChittiService : AccessibilityService() {
 
     private fun tap(x: Float, y: Float) {
         val p = Path().apply { moveTo(x, y) }
-        val stroke = GestureDescription.StrokeDescription(p, 0, 80)
+        val stroke = GestureDescription.StrokeDescription(p, 0L, 80L)
         dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
     }
 
     private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) {
         val p = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
-        val stroke = GestureDescription.StrokeDescription(p, 0, 350)
+        val stroke = GestureDescription.StrokeDescription(p, 0L, 350L)
         dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
     }
 
@@ -540,9 +554,9 @@ class ChittiService : AccessibilityService() {
         return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 }
-""",
+''',
 
-    ".github/workflows/build-apk.yml": """name: Build Chitti APK
+    ".github/workflows/build-apk.yml": r'''name: Build Chitti APK
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -553,6 +567,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -563,7 +578,7 @@ jobs:
         with:
           name: Chitti-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-"""
+'''
 }
 
 for path, content in FILES.items():

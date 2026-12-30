@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Chitti</string>
+    <string name="acc_desc">Allows Chitti to read screen controls, open apps, tap, and type for you.</string>
+</resources>
